@@ -173,6 +173,10 @@
   .btn svg { width: 22px; height: 22px; flex: none; }
 
   .send-box { margin-top: 4px; }
+  .age-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 4px; box-shadow: var(--shadow); }
+  .seg button { border: 0; background: transparent; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; color: var(--muted); transition: background .2s, color .2s; }
+  .seg button[aria-pressed="true"] { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; }
   .send-note { text-align: center; color: var(--muted); font-size: 13.5px; margin: 8px 0 0; }
   details.preview { margin-top: 10px; }
   details.preview summary { color: var(--accent); font-size: 14.5px; cursor: pointer; text-align: center; list-style: none; }
@@ -329,6 +333,7 @@ const state = {
   tab: 'bdays',
   search: '',
   cal: new Set(local.get('bd.cal', [])),
+  withAge: local.get('bd.withAge', true), // האם הודעת הוואטסאפ כוללת גיל
 };
 
 const $app = document.getElementById('app');
@@ -351,9 +356,9 @@ function birthdaysInMonth(people, year, month) {
     .sort((a, b) => a.day - b.day || fullName(a.p).localeCompare(fullName(b.p), 'he'));
 }
 
-function buildMessage(list, month) {
+function buildMessage(list, month, withAge = true) {
   const RLM = '\u200F';
-  const lines = list.map(x => `${RLM}${x.day}.${month} – ${fullName(x.p)}${x.age ? ` (גיל ${x.age})` : ''}`);
+  const lines = list.map(x => `${RLM}${x.day}.${month} – ${fullName(x.p)}${withAge && x.age ? ` (גיל ${x.age})` : ''}`);
   return `🎂 ימי הולדת ב${MONTHS[month - 1]}\n\n${lines.join('\n')}\n\nמזל טוב לכולם! 🎉`;
 }
 
@@ -571,7 +576,12 @@ function renderBirthdays() {
   if (!state.people.length) {
     return addBtn + '<div class="card empty" style="margin-top:14px"><span class="big">🎁</span>עדיין אין אף אחד ברשימה – בואו נוסיף את הראשון!</div>';
   }
-  return addBtn + monthSection('החודש', y, m) + monthSection('בחודש הבא', ny, nm);
+  const ageSwitch = `<div class="age-switch"><span>בהודעה לוואטסאפ:</span>
+    <div class="seg" role="group" aria-label="גיל בהודעה">
+      <button data-age="1" aria-pressed="${state.withAge}">עם גיל</button>
+      <button data-age="0" aria-pressed="${!state.withAge}">בלי גיל</button>
+    </div></div>`;
+  return addBtn + ageSwitch + monthSection('החודש', y, m) + monthSection('בחודש הבא', ny, nm);
 }
 
 function monthSection(title, y, m) {
@@ -598,7 +608,7 @@ function monthSection(title, y, m) {
       </div>
     </div>`;
   }).join('');
-  const msg = buildMessage(list, m);
+  const msg = buildMessage(list, m, state.withAge);
   return `<section>${head}${cards}
     <div class="send-box">
       <a class="btn btn-wa block" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">
@@ -668,6 +678,11 @@ function renderCalendar() {
 function bind() {
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
   $app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => switchTab(b.dataset.go));
+  $app.querySelectorAll('[data-age]').forEach(b => b.onclick = () => {
+    state.withAge = b.dataset.age === '1';
+    local.set('bd.withAge', state.withAge);
+    render();
+  });
   const add = $app.querySelector('[data-add]');
   if (add) add.onclick = () => openForm(null);
   $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openForm(state.people.find(p => p.id === b.dataset.edit)));

@@ -403,8 +403,11 @@ function sendMonthlyEmail_(fam) {
     html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px">' + text +
       (site ? '<p><a href="' + site + '">לדף ימי ההולדת</a></p>' : '') + '</div>';
   } else {
-    const message = buildMessage_(list, month);
+    const message = buildMessage_(list, month, true);
     const wa = 'https://wa.me/?text=' + encodeURIComponent(message);
+    const waNoAge = 'https://wa.me/?text=' + encodeURIComponent(buildMessage_(list, month, false));
+    const btn = (href, label, bg) => '<a href="' + href + '" style="display:inline-block;background:' + bg +
+      ';color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;margin:0 0 8px 8px">' + label + '</a>';
     const rows = list.map(x =>
       '<li style="margin:4px 0"><b>' + x.day + '.' + month + '</b> – ' + esc_(fullName_(x.p)) +
       (x.age ? ' (גיל ' + x.age + ')' : '') + '</li>').join('');
@@ -412,12 +415,11 @@ function sendMonthlyEmail_(fam) {
       '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#222">' +
       '<h2 style="margin:0 0 8px">🎂 ימי הולדת ב' + monthName + ' – ' + esc_(fam.name) + '</h2>' +
       '<ul style="padding-right:20px;margin:0 0 18px">' + rows + '</ul>' +
-      '<a href="' + wa + '" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;' +
-      'padding:12px 22px;border-radius:999px;font-weight:bold">שליחה לקבוצה בוואטסאפ</a>' +
+      btn(wa, 'שליחה לוואטסאפ – עם גיל', '#25D366') + btn(waNoAge, 'שליחה לוואטסאפ – בלי גיל', '#128C7E') +
       '<p style="color:#666;font-size:13px">הכפתור פותח את וואטסאפ עם ההודעה מוכנה. נשאר רק לבחור את הקבוצה וללחוץ שליחה.</p>' +
       (site ? '<p><a href="' + site + '">לדף ימי ההולדת</a></p>' : '') +
       '</div>';
-    text = message + '\n\nלשליחה בוואטסאפ: ' + wa;
+    text = message + '\n\nלשליחה בוואטסאפ (עם גיל): ' + wa + '\nבלי גיל: ' + waNoAge;
   }
 
   const to = fam.email || ownerEmail_();
@@ -444,10 +446,10 @@ function birthdaysInMonth_(people, year, month) {
     .sort((a, b) => a.day - b.day || fullName_(a.p).localeCompare(fullName_(b.p), 'he'));
 }
 
-function buildMessage_(list, month) {
+function buildMessage_(list, month, withAge) {
   const RLM = '‏';
   const lines = list.map(x =>
-    RLM + x.day + '.' + month + ' – ' + fullName_(x.p) + (x.age ? ' (גיל ' + x.age + ')' : ''));
+    RLM + x.day + '.' + month + ' – ' + fullName_(x.p) + (withAge && x.age ? ' (גיל ' + x.age + ')' : ''));
   return '🎂 ימי הולדת ב' + MONTHS[month - 1] + '\n\n' + lines.join('\n') + '\n\nמזל טוב לכולם! 🎉';
 }
 
